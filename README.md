@@ -143,7 +143,7 @@ sh install.sh status
 
 ## 开发与排查
 
-[构建与发布](docs/BUILD.md) · [验证记录](docs/TESTING.md)
+[日常开发与发布新版本](docs/RELEASING.md) · [构建与打包](docs/BUILD.md) · [验证记录](docs/TESTING.md)
 
 ```sh
 uv sync --locked --group build

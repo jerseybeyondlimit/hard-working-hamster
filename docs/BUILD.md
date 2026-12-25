@@ -1,6 +1,6 @@
 # 构建、校验与发布 Hard-working Hamster
 
-日常使用请先看 [README](../README.md) 或 [AI 安装指南](../AI_INSTALL.md)。本页给需要复现构建、维护源码或准备 GitHub Releases 的人。所有命令都从仓库根目录运行。
+日常使用请先看 [README](../README.md) 或 [AI 安装指南](../AI_INSTALL.md)。提交代码、打标签和发布安装包的顺序见[日常开发与发布新版本](RELEASING.md)。所有命令都从仓库根目录运行。
 
 ## 本机开发
 
