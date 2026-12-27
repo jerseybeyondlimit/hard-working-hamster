@@ -53,10 +53,7 @@ class SingleInstance:
                 self.signal.unlink()
             except OSError:
                 return
-            window.show()
-            window.check_screens()
-            if window.prefs.pinned:
-                window.raise_()
+            window.restore_visibility()
 
         if self.watcher.addPath(str(self.signal.parent)):
             self.watcher.directoryChanged.connect(wake)

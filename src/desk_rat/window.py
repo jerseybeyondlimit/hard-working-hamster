@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon,
 
 from . import APP_NAME, art, geometry, inputs
 from .core import CHARACTERS, NAMES, Animator
+from .recovery import Recovery, shortcut_text, status_icon
 from .settings import DEFAULT_WIDTH, MAX_WIDTH, MIN_WIDTH, RATIO, STYLES, Preferences
 
 
@@ -82,15 +83,41 @@ class PetWindow(QWidget):
         for screen in app.screens():
             self.attach_screen(screen)
         app.aboutToQuit.connect(self.shutdown)
-        if not self.preview and QSystemTrayIcon.isSystemTrayAvailable():
-            self.tray = QSystemTrayIcon(self.icons[self.prefs.character], self)
+        self.recovery = None
+        if not self.preview and app.platformName() not in ("offscreen", "minimal"):
+            self.enable_recovery()
+
+    def enable_recovery(self):
+        if self.recovery or self.quit_started:
+            return
+        self.recovery = Recovery(self)
+        if QSystemTrayIcon.isSystemTrayAvailable():
+            icon = status_icon() if self.kind == "mac" else self.icons[self.prefs.character]
+            self.tray = QSystemTrayIcon(icon, self)
             self.tray.setToolTip(f"{APP_NAME} · 小鼠上班")
-            self.tray_menu = QMenu(self)
+            self.tray_menu = QMenu()
             self.fill_menu(self.tray_menu)
             self.tray_menu.aboutToShow.connect(self.refresh_tray_menu)
             self.tray.setContextMenu(self.tray_menu)
             self.tray.activated.connect(self.tray_action)
             self.tray.show()
+
+    def request_hide(self):
+        if self.recovery:
+            self.recovery.request_hide()
+        elif self.tray:
+            self.hide()
+
+    def restore_visibility(self):
+        if self.quit_started:
+            return
+        if self.isMinimized():
+            self.showNormal()
+        elif not self.isVisible():
+            self.show()
+        self.check_screens()
+        if self.prefs.pinned:
+            self.raise_()
 
     def attach_screen(self, screen):
         screen.availableGeometryChanged.connect(self.screens_changed)
@@ -220,9 +247,13 @@ class PetWindow(QWidget):
         self._mapped.stop()
         self.source.stop()
         self.anim.clear_caption()
+        if self.recovery:
+            self.recovery.close()
         self.remember()
         if self.tray:
             self.tray.hide()
+            self.tray.setContextMenu(None)
+            self.tray_menu.deleteLater()
 
     def closeEvent(self, event):
         self.shutdown()
@@ -514,7 +545,7 @@ class PetWindow(QWidget):
         icon = self.icons[self.anim.selected]
         self.setWindowIcon(icon)
         QApplication.instance().setWindowIcon(icon)
-        if self.tray:
+        if self.tray and self.kind != "mac":
             self.tray.setIcon(icon)
         self.remember()
         self.update()
@@ -554,7 +585,7 @@ class PetWindow(QWidget):
         self.prefs.x = self.prefs.y = None
         self.setGeometry(geometry.restore(self.prefs, displays()))
         if not self.isVisible():
-            self.show()
+            self.restore_visibility()
         self.remember()
 
     def preset(self, width):
@@ -732,10 +763,15 @@ class PetWindow(QWidget):
                 item(text, lambda w=width: self.preset(w), sizes, check=self.width() == width)
             if not managed:
                 item("恢复大小与位置", self.reset_location)
-            if self.tray:
-                item("暂时隐藏", self.hide)
+            if self.recovery and self.kind in ("mac", "windows", "x11"):
+                label = shortcut_text(self.prefs.shortcut)
+                if self.recovery.unavailable:
+                    label += "（不可用）"
+                item(f"显示 / 隐藏快捷键 · {label}…", self.recovery.configure)
+            if self.tray or self.recovery:
+                item("暂时隐藏", self.request_hide)
         else:
-            item("显示小鼠", self.show)
+            item("显示小鼠", self.restore_visibility)
             style_menu()
             item("恢复大小与位置", self.reset_location)
         menu.addSeparator()

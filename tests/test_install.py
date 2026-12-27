@@ -30,6 +30,14 @@ def test_machine_names(platform, machine, pair):
     assert release.asset(*pair).endswith(".tar.gz" if platform == "linux" else ".zip")
 
 
+def test_macos_start_also_wakes_versions_without_a_reopen_handler(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(install.subprocess, "run", lambda argv, check: calls.append((argv, check)))
+    current = install.Installation("macos", "arm64", tmp_path / "测试 安装")
+    current.start()
+    assert calls == [(["/usr/bin/open", "-n", str(current.app)], True)]
+
+
 @pytest.mark.parametrize(
     "valid",
     [

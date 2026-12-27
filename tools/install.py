@@ -361,7 +361,9 @@ class Installation:
         app, _ = self.paths(info)
         name = NAME if app == self.app else LEGACY_NAME
         if self.system == "macos":
-            subprocess.run(["/usr/bin/open", str(app)], check=True)
+            # Also wake older builds which did not handle Finder's reopen event.
+            # The per-user lock reduces a second launch to an empty wake signal.
+            subprocess.run(["/usr/bin/open", "-n", str(app)], check=True)
         else:
             p = subprocess.Popen(
                 [str(app / executable(self.system, name))],

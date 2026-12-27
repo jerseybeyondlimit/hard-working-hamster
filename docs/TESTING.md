@@ -1,6 +1,49 @@
-# Hard-working Hamster 0.3.1 验证记录
+# Hard-working Hamster 0.3.2 验证记录
 
-2026-12-25，使用同一份 0.3.1 源码核对五个[发布包](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/tag/v0.3.1)。源代码仓库不包含构建产物。五个包均核对了 SHA-256、应用入口与处理器架构，并检查了日志、偏好和系统附加文件。Windows 与 Linux x64 包内的 Python 源码逐文件匹配本次源码。
+2026-12-27，在 macOS 26.5.2 Apple 芯片设备上验证「暂时隐藏」的三个恢复入口。测试版使用独立应用标识、临时目录和停用输入联动的测试窗口。三个入口均先确认窗口已隐藏、动画已暂停，再检查原窗口和动画恢复。
+
+## 隐藏和恢复
+
+| 入口 | 本地验证结果 |
+| --- | --- |
+| Mac 菜单栏 | 隐藏后原生状态按钮仍可见，图标使用系统模板。测试在进程内打开 Cocoa 菜单并选择第一项「显示小鼠」，窗口和动画恢复。切换画风不会替换菜单栏图标 |
+| 访达双击 | 在访达中双击同一份已运行的测试应用，原进程处理重新打开事件并恢复窗口。普通 `open` 命令也通过。单实例锁的第二次启动唤醒路径另有自动化覆盖 |
+| 全局快捷键 | 在这台 Mac 上用实体键盘按 **Control + Option + Command + H**，确认小鼠重新出现。另测系统注册、进程内快捷键事件、连续按住只切换一次、退出后释放和再次注册 |
+| 首次提示与异常 | 首次取消后小鼠仍可见，再次确认才隐藏。无图标、快捷键冲突、禁用或改绑、屏幕变化、暂停联动后恢复和退出期间的延迟事件分别有回归测试 |
+
+图标可能受菜单栏可用空间和系统显示策略影响。自动化只检查应用本身的原生按钮和菜单，并不保证所有桌面都能看到图标。未读取个人按键内容，未请求输入监控权限，也没有向其他应用发送测试用的 Carbon 事件。常规 `--self-test` 与 `--demo` 不注册快捷键。
+
+## 构建与安装
+
+五个压缩包均核对 SHA-256、应用入口、处理器架构和平台插件，并检查是否夹带偏好、日志、测试启动器或系统附加文件。两个 Mac 包和 Linux ARM64 包各有 19 个冻结应用模块及标准启动入口，与本次源码编译结果一致。Windows 和 Linux x64 便携包内的 20 个 Python 应用文件逐个与源码匹配。
+
+| 环境 | 已验证 | 边界 |
+| --- | --- | --- |
+| Mac · Apple 芯片 | 188 项通过，1 项跳过。签名、版本、离屏和 Cocoa 自检通过。临时中文路径完成 0.3.1 → 0.3.2 受管升级、状态检查和卸载。独立源码安装也通过 | 使用本地临时签名，未公证 |
+| Mac · Intel | Rosetta 下 188 项通过，1 项跳过。签名、版本、原生菜单、快捷键回调、窗口、离屏和 Cocoa 自检通过 | 未在 Intel Mac 实机验证 |
+| Linux · ARM64 | Debian 13 容器 172 项通过，17 项跳过。安装、桌面入口、状态、卸载及离屏、虚拟 X11 和无头 Wayland 自检通过。X11 虚拟桌面还验证了快捷键恢复、隐藏和再次恢复 | 无头 Weston 的光标与弹出菜单抓取有限。Wayland 不注册全局快捷键 |
+| Linux · x64 | 在 x64 模拟容器内验证发布包的安装、状态、桌面入口、版本、离屏、X11 和 Wayland 自检及卸载 | 未在物理 x64 Linux 桌面验证 |
+| Windows · x64 | 在 Wine 10 虚拟桌面验证 EXE 离屏和窗口自检、版本、快捷键注册与释放。向测试进程投递 `WM_HOTKEY` 消息，验证恢复、隐藏和再次恢复 | 兼容环境另配[微软 ICU 运行库](https://www.nuget.org/packages/Microsoft.ICU.ICU4C.Runtime.win-x64/72.1.0.3)和测试适配层，均未随包发布。未在原生 Windows 或 PowerShell 上实测。未做发布者签名 |
+
+## 复测命令
+
+在仓库根目录按[构建说明](BUILD.md)准备开发环境。Mac 的恢复探针需要当前用户有可用的菜单栏，且默认快捷键未被其他实例占用。它会短暂显示测试小鼠和原生菜单，退出后释放快捷键。
+
+```sh
+uv run --locked --group build python -m pytest -q
+uv run --locked --group build python -m desk_rat --self-test
+uv run --locked --group build python tools/mac_recovery_probe.py
+uv run --locked --group build python tools/mac_probe.py
+uv run --locked --group build python tools/desktop_probe.py
+uv run --locked --group build python tools/verify_release.py --all --dir dist/0.3.2
+```
+
+非 Mac 环境跳过两个 `mac_*` 探针。Linux 的 `sh tools/linux_smoke.sh` 只能在没有个人桌面会话的隔离环境执行。手动验证时，在测试用户下打开同一份 Mac 应用，每项操作前都从小鼠菜单选择「暂时隐藏」。分别用菜单栏「显示小鼠」、访达双击、在其他应用里按默认快捷键恢复。确认仍是原来的一个窗口，退出后不再响应快捷键。
+
+<details>
+<summary>历史测试记录（0.3.1）</summary>
+
+2026-12-25，使用同一份 0.3.1 源码核对五个[发布包](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/tag/v0.3.1)。源代码仓库不包含构建产物。五个包均核对了 SHA-256、应用入口与处理器架构，并检查了日志、偏好和系统附加文件。Windows 与 Linux x64 包内的 Python 源码逐文件匹配本次源码。
 
 | 平台 | 本次发布验证 | 范围 |
 | --- | --- | --- |
@@ -25,6 +68,8 @@ uv run --locked --group build python tools/mac_probe.py
 uv run --locked --group build python tools/desktop_probe.py
 uv run --locked --group build python tools/verify_release.py --all --dir dist/0.3.1
 ```
+
+</details>
 
 <details>
 <summary>历史测试记录（0.3.0，仅供回归对照，复现时需要对应版本源码）</summary>

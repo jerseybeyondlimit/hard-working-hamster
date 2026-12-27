@@ -1,8 +1,8 @@
 # 日常开发与发布新版本
 
-推送代码会更新 [GitHub 仓库](https://github.com/jerseybeyondlimit/hard-working-hamser) 的当前分支。用户通过安装助手下载的是 [Latest 正式版](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest) 中与检出版本同名的安装包。普通 `git push` 不会生成或替换安装包。
+推送代码会更新 [GitHub 仓库](https://github.com/jerseybeyondlimit/hard-working-hamster) 的当前分支。用户通过安装助手下载的是 [Latest 正式版](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) 中与检出版本同名的安装包。普通 `git push` 不会生成或替换安装包。
 
-以下命令在仓库根目录的 macOS 终端执行。每一步成功后再继续。例子中的 `0.3.2` 仅表示待发布的新版本。
+以下命令在仓库根目录的 macOS 终端执行。每一步成功后再继续。例子中的 `0.3.3` 仅表示待发布的新版本。
 
 ## 日常提交
 
@@ -33,15 +33,15 @@ git status -sb
 
 ### 1. 准备版本和源码
 
-1. 把 [pyproject.toml](../pyproject.toml) 的 `[project].version` 和 [src/desk_rat/__init__.py](../src/desk_rat/__init__.py) 的 `__version__` 改成相同的三段数字，例如 `0.3.2`。仅 Git 标签带 `v` 前缀。
+1. 把 [pyproject.toml](../pyproject.toml) 的 `[project].version` 和 [src/desk_rat/__init__.py](../src/desk_rat/__init__.py) 的 `__version__` 改成相同的三段数字，例如 `0.3.3`。仅 Git 标签带 `v` 前缀。
 2. 运行 `uv lock` 后检查 `uv.lock`。若依赖有变，按[维护依赖与插画](BUILD.md#维护依赖与插画)同步两份依赖清单。更新 [AI_INSTALL.md](../AI_INSTALL.md) 的包名、升级说明与[验证记录](TESTING.md)，保留历史记录的原始版本号。
-3. 按[日常提交](#日常提交)测试并提交本次代码、版本文件和文档。合入 `main` 后用 `git push` 推送，运行 `git rev-parse HEAD` 记下完整提交号。在新版本号进入 `main` 到正式包发布这段时间内，安装助手找不到同版本的包时会转入源码构建。
+3. 按[日常提交](#日常提交)测试并提交本次代码、版本文件和文档。先在本地完成[恢复路径验证](TESTING.md#隐藏和恢复)，运行 `git rev-parse HEAD` 记下完整提交号，使用该提交打包。验证通过后再从 `main` 运行 `git push`。在新版本号进入 `main` 到正式包发布这段时间内，安装助手找不到同版本的包时会转入源码构建。
 
 ### 2. 用同一个提交打包
 
 在每个构建环境检出上一步的提交，核对 `git rev-parse HEAD`。使用干净的构建目录，按[各平台打包步骤](BUILD.md#按平台打包)生成 macOS ARM64、macOS Intel、Windows x64、Linux x64 和 Linux ARM64 五个包。Windows 与 Linux x64 也可以[跨平台组包](BUILD.md#从其他系统组装-x64-便携包)。每个平台都要核实实际测试范围。
 
-在汇总机上新建空目录 `dist/0.3.2/`。只放入这次的 5 个压缩包和对应的 5 个 `.sha256`。保留原文件名和原始校验文件。下面的命令先校验各包，再用原始校验文件生成汇总清单。目录中已有 `SHA256SUMS` 时先检查其来源，不要覆盖。
+在汇总机上新建空目录 `dist/0.3.3/`。只放入这次的 5 个压缩包和对应的 5 个 `.sha256`。保留原文件名和原始校验文件。下面的命令先校验各包，再用原始校验文件生成汇总清单。目录中已有 `SHA256SUMS` 时先检查其来源，不要覆盖。
 
 ```sh
 (
@@ -68,7 +68,7 @@ git status -sb
 ```sh
 (
   set -eu
-  version=0.3.2
+  version=0.3.3
   printf '请输入构建所用的完整提交号 '
   read -r build_commit
   git fetch origin main --tags
@@ -84,9 +84,9 @@ git status -sb
 )
 ```
 
-1. 登录 GitHub，打开[新建 Release](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/new)。选择刚推送的标签，例如 `v0.3.2`。填写标题、变更摘要、平台限制和升级注意事项。
+1. 登录 GitHub，打开[新建 Release](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/new)。选择刚推送的标签，例如 `v0.3.3`。填写标题、变更摘要、平台限制和升级注意事项。
 2. 在 **Attach binaries** 区域上传 5 个压缩包、5 个同名 `.sha256` 和 1 个 `SHA256SUMS`。逐个核对共 11 个附件。保留 `dist/` 在本地，不提交安装包、凭据、日志或个人设置。
-3. 需要稍后发布时选 **Save draft**。正式发布时取消 **Pre-release**，如显示 **Set as the latest release** 就勾选它，再点 **Publish release**。确认 [Latest](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest) 指向新标签。GitHub 另行提供两个源码包。[GitHub 发布说明](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+3. 需要稍后发布时选 **Save draft**。正式发布时取消 **Pre-release**，如显示 **Set as the latest release** 就勾选它，再点 **Publish release**。确认 [Latest](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) 指向新标签。GitHub 另行提供两个源码包。[GitHub 发布说明](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
 
 ### 4. 验证公开下载
 
@@ -97,7 +97,7 @@ git status -sb
   set -eu
   work=$(mktemp -d)
   echo "$work"
-  git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamser.git "$work/source"
+  git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamster.git "$work/source"
   cd "$work/source"
   sh install.sh --release-only --no-start --prefix "$work/app"
   sh install.sh status --prefix "$work/app"

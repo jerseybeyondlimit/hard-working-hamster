@@ -107,15 +107,34 @@ def run():
         before = pet.anim.last
         tap_key("a")
         assert pet.anim.last == before
-        pet.show()
-        pump()
-        assert xs.active and not xs.labels
+        assert pet.recovery.binding
+
+        def chord():
+            codes = [
+                feeder.keysym_to_keycode(XK.string_to_keysym(symbol))
+                for symbol in ("Control_L", "Alt_L", "Shift_L", "h")
+            ]
+            for code in codes:
+                xtest.fake_input(feeder, X.KeyPress, code)
+            for code in reversed(codes):
+                xtest.fake_input(feeder, X.KeyRelease, code)
+            feeder.sync()
+            pump(130)
+
+        pet.prefs.hide_tip_seen = True
+        chord()
+        assert pet.isVisible() and xs.active and not xs.labels
+        chord()
+        assert not pet.isVisible() and not xs.active and not pet.ticker.isActive()
+        chord()
+        assert pet.isVisible() and xs.active and not xs.labels
         pet.toggle_sync()
         assert not xs.active and not xs.labels
         pet.toggle_sync()
         assert xs.active and not xs.labels
         pet.close()
         assert xs.connection is None and xs.notifier is None and not xs.active
+        assert pet.recovery.binding is None
         feeder.close()
         panel.close()
         print(

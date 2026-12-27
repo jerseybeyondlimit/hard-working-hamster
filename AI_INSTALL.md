@@ -4,14 +4,14 @@
 
 ## 最短流程
 
-1. 代码来自 [jerseybeyondlimit/hard-working-hamser](https://github.com/jerseybeyondlimit/hard-working-hamser)。用户要求最新版时，先核对已有检出的来源、版本和工作区状态。推荐在全新目录执行以下命令，不要覆盖已有文件。
+1. 代码来自 [jerseybeyondlimit/hard-working-hamster](https://github.com/jerseybeyondlimit/hard-working-hamster)。用户要求最新版时，先核对已有检出的来源、版本和工作区状态。推荐在全新目录执行以下命令，不要覆盖已有文件。
 
    ```sh
-   git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamser.git
-   cd hard-working-hamser
+   git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamster.git
+   cd hard-working-hamster
    ```
 
-   仅在克隆成功后进入目录。没有 Git 时可下载[主分支源码 ZIP](https://github.com/jerseybeyondlimit/hard-working-hamser/archive/refs/heads/main.zip)，解压到新目录，安装时附加 `--repo jerseybeyondlimit/hard-working-hamser`。没有 Python 和 uv 时请看[手动安装](#手动安装)。
+   仅在克隆成功后进入目录。没有 Git 时可下载[主分支源码 ZIP](https://github.com/jerseybeyondlimit/hard-working-hamster/archive/refs/heads/main.zip)，解压到新目录，安装时附加 `--repo jerseybeyondlimit/hard-working-hamster`。没有 Python 和 uv 时请看[手动安装](#手动安装)。
 2. 进入含 `pyproject.toml`、`install.sh`、`install.ps1` 的仓库根目录。检查系统、处理器架构与图形会话。当前版本见 `pyproject.toml` 的 `version`。
 3. **按用户要求只运行对应的命令。** 安装默认会校验、试启动并在成功后显示小鼠。如果用户只要求安装，加 `--no-start`。
 
@@ -48,35 +48,44 @@ SSL_CERT_FILE=/etc/ssl/cert.pem sh install.sh
 
 ## 脚本如何选包
 
-- 自动识别平台和架构，从 `git remote get-url origin` 或 `--repo` 解析公开 GitHub 仓库。仅识别 `github.com` 的 HTTPS 地址、常见 Git SSH 地址或 `jerseybeyondlimit/hard-working-hamser` 这样的仓库名。
-- 在[最新正式发布](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest)中按当前检出版本精确匹配文件名，文件名里的版本号不含 `v`。从这个公开仓库安装无需 GitHub 令牌。
+- 自动识别平台和架构，从 `git remote get-url origin` 或 `--repo` 解析公开 GitHub 仓库。仅识别 `github.com` 的 HTTPS 地址、常见 Git SSH 地址或 `jerseybeyondlimit/hard-working-hamster` 这样的仓库名。
+- 在[最新正式发布](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest)中按当前检出版本精确匹配文件名，文件名里的版本号不含 `v`。从这个公开仓库安装无需 GitHub 令牌。
 - 下载压缩包后取同名 `.sha256`，缺少单包校验时尝试 `SHA256SUMS`。手动下载时将校验文件放在安装包旁边。只使用来自用户认可仓库的文件。哈希一致能检测下载损坏，不能单独证明发布者身份。
 - 没有 Git 远端或目标包返回 404 时，从当前检出的源码构建。出现 TLS、超时、权限错误、校验损坏、校验文件缺失、解压路径异常或自检失败时，报告原始原因。**校验失败后停止，不要改走其他下载源。**
 - 源码路径优先使用 [uv](https://docs.astral.sh/uv/getting-started/installation/) 准备 Python 3.12。没有 uv 时使用已有的 Python 3.12–3.14、venv 和 pip。依赖来自 `packaging/build.txt`，逐个校验 SHA-256。PyInstaller 在临时目录生成自带解释器的应用，成功后可以移走源码目录。
 - 即使正在运行的版本可用，更新前也要先退出小鼠。安装器先在暂存区检查程序，再替换已经识别的旧版。安装后的自检失败时会回滚。已有同名目录、入口被修改或目录中增加了个人文件时，脚本保留原文件并报错。
 
-## 升级至 0.3.1
+## 找回暂时隐藏的小鼠
 
-从 0.3.0、0.2.0 的 Hard-working Hamster 或 0.1.0 的 Desk Rat 更新时，原来的角色、位置、层级、大小和联动偏好继续有效。若用户没有画风记录，应用默认展示「蜡笔绘本」。用右键或托盘菜单「画风 → 软糖插画」可恢复原版外观，此后会记住选择。不要改写用户偏好文件。
+先确认用户要唤回窗口还是完全退出。不要删除偏好、重置系统权限、强制结束所有同名进程或安装另一份应用。
+
+- macOS 0.3.2 可在访达双击原来的 `Hard-working Hamster.app`，或点菜单栏单色小鼠头像 →「显示小鼠」。默认组合键为 `Control + Option + Command + H`。
+- Windows 和 Linux 可从原来的开始菜单、应用菜单或安装目录重新打开，也可用托盘的「显示小鼠」。Windows 和原生 X11 默认使用 `Ctrl + Alt + Shift + H`。Wayland 不注册全局快捷键。
+- 用户可能已在「显示 / 隐藏快捷键」里修改或关闭默认组合键。不要替用户更改。如果窗口在「仅桌面显示」层级，移开遮挡桌面的窗口后再检查。
+- 对受管安装，在本版本仓库内运行 `sh install.sh start` 或 `.\install.ps1 start`，自定义路径要带上原来的 `--prefix`。Mac 的 `start` 也可唤回旧版。手动解压的 Mac 旧版可用 `open -n "/实际路径/Hard-working Hamster.app"`。同一用户的普通实例会通过单实例锁唤回原窗口。
+
+## 升级至 0.3.2
+
+从 0.3.1、0.3.0、0.2.0 的 Hard-working Hamster 或 0.1.0 的 Desk Rat 更新时，原来的角色、位置、层级、大小和联动偏好继续有效。若用户没有画风记录，应用默认展示「蜡笔绘本」。用右键或托盘菜单「画风 → 软糖插画」可恢复原版外观，此后会记住选择。不要改写用户偏好文件。
 
 1. 提醒用户先完全退出旧程序。新旧版沿用同一偏好目录和单实例锁，隐藏旧窗口仍会占用锁。保持 `desk_rat` 源码路径、内部标识和原有偏好不变。
 2. 对用安装助手安装的旧版，先运行 `status`，沿用原先的安装父目录和参数。新版助手按固定路径检查旧收据、应用文件和快捷方式。核对通过后才会改用新名称。Windows 同步更新开始菜单快捷方式，Linux 沿用原桌面文件标识并更改显示名。
 3. 收据不匹配、存在同名文件、旧入口缺失或已有文件被改动时，保留现场并说明冲突。手动安装的旧版由用户管理。不要代替用户删除旧程序、修改系统授权或移走用户文件。
-4. 安装后再次运行 `status`。确认名称为 **Hard-working Hamster**，版本为 `0.3.1`。每次运行的真实键名选项默认关闭。
+4. 安装后再次运行 `status`。确认名称为 **Hard-working Hamster**，版本为 `0.3.2`。每次运行的真实键名选项默认关闭。
 
 Mac 只对正在运行的版本检查输入监控。用户希望排查时，按 [README](README.md#mac-输入监控已打开仍然无法联动) 核对设置和应用路径。在应用已退出时，`open -n "/当前路径/Hard-working Hamster.app" --args --setup-input` 可以直接打开引导窗口。不要自动批准权限。重置会撤销旧授权，不能当作日常安装步骤。
 
 ## 系统和文件名
 
-下表列出 [0.3.1 发布页](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/tag/v0.3.1)对应的五个文件名。选择与系统和处理器匹配的一项。若缺少对应文件，用本次源码构建，不要换用旧版压缩包。
+下表列出 [0.3.2 发布页](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/tag/v0.3.2)对应的五个文件名。选择与系统和处理器匹配的一项。若缺少对应文件，用本次源码构建，不要换用旧版压缩包。
 
 | 系统 | 识别方式 | 发布资产 |
 | --- | --- | --- |
-| macOS Apple 芯片 | `arm64` | `Hard-working-Hamster-0.3.1-macos-arm64.zip` |
-| macOS Intel | `x86_64` | `Hard-working-Hamster-0.3.1-macos-x86_64.zip` |
-| Windows x64 | `AMD64` / `x86_64` | `Hard-working-Hamster-0.3.1-windows-x86_64.zip` |
-| Linux 64 位 Intel / AMD | `x86_64` | `Hard-working-Hamster-0.3.1-linux-x86_64.tar.gz` |
-| Linux 64 位 ARM | `aarch64` / `arm64` | `Hard-working-Hamster-0.3.1-linux-arm64.tar.gz` |
+| macOS Apple 芯片 | `arm64` | `Hard-working-Hamster-0.3.2-macos-arm64.zip` |
+| macOS Intel | `x86_64` | `Hard-working-Hamster-0.3.2-macos-x86_64.zip` |
+| Windows x64 | `AMD64` / `x86_64` | `Hard-working-Hamster-0.3.2-windows-x86_64.zip` |
+| Linux 64 位 Intel / AMD | `x86_64` | `Hard-working-Hamster-0.3.2-linux-x86_64.tar.gz` |
+| Linux 64 位 ARM | `aarch64` / `arm64` | `Hard-working-Hamster-0.3.2-linux-arm64.tar.gz` |
 
 本批 Mac 动态库要求 macOS 15 或更新版本。Linux x64 和 ARM64 的 glibc 分别需要 2.34 和 2.39 或更新版本。选包前请核对[平台条件](docs/BUILD.md)，源码构建也需要与本机兼容的依赖。
 
@@ -86,10 +95,10 @@ Mac 只对正在运行的版本检查输入监控。用户希望排查时，按 
 
 ## 手动安装
 
-在 [Releases](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest) 的 **Assets** 里下载上表对应的压缩包和同名 `.sha256` 到同一空目录。无需 Python 或 uv。确认校验文件指向相同的文件名，并用系统命令核对 SHA-256。结果不一致立即停止。只解压到全新临时目录，确认只包含预期的应用与相对路径，保留原有文件。手动安装不使用脚本收据，之后也要按手动方式更新或卸载。
+在 [Releases](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) 的 **Assets** 里下载上表对应的压缩包和同名 `.sha256` 到同一空目录。无需 Python 或 uv。确认校验文件指向相同的文件名，并用系统命令核对 SHA-256。结果不一致立即停止。只解压到全新临时目录，确认只包含预期的应用与相对路径，保留原有文件。手动安装不使用脚本收据，之后也要按手动方式更新或卸载。
 
 - **macOS** 使用 `shasum -a 256 -c 文件名.zip.sha256`。使用归档实用工具或 `ditto -x -k` 保留应用符号链接。用 `codesign --verify --deep --strict "Hard-working Hamster.app"` 检查完整性。将应用放到没有同名项目的 `~/Applications`，运行 `"$HOME/Applications/Hard-working Hamster.app/Contents/MacOS/Hard-working Hamster" --self-test` 自检，通过后用 `open "$HOME/Applications/Hard-working Hamster.app"` 启动。
-- **Windows** 在 PowerShell 里用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Hard-working-Hamster-0.3.1-windows-x86_64.zip` 计算摘要，与校验文件的完整 64 位十六进制值比较。通过后用 `Expand-Archive` 解压，保留整个 `Hard-working Hamster` 目录，放入当前用户程序目录。根据用户要求创建指向 `Hard-working Hamster.exe` 的快捷方式。在解压后的应用目录执行 `Start-Process -FilePath ".\Hard-working Hamster.exe" -ArgumentList '--self-test' -Wait -PassThru` 检查退出码，再启动应用。
+- **Windows** 在 PowerShell 里用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Hard-working-Hamster-0.3.2-windows-x86_64.zip` 计算摘要，与校验文件的完整 64 位十六进制值比较。通过后用 `Expand-Archive` 解压，保留整个 `Hard-working Hamster` 目录，放入当前用户程序目录。根据用户要求创建指向 `Hard-working Hamster.exe` 的快捷方式。在解压后的应用目录执行 `Start-Process -FilePath ".\Hard-working Hamster.exe" -ArgumentList '--self-test' -Wait -PassThru` 检查退出码，再启动应用。
 - **Linux** 在下载目录执行 `sha256sum -c 文件名.tar.gz.sha256`，用 `tar -tzf` 先检查内容，再将目录完整解压到用户可写位置。保留可执行位，运行 `"./Hard-working Hamster/Hard-working Hamster" --self-test` 再正常启动。可以参照 [安装器](tools/install.py) 的 `shortcut` 函数创建桌面入口。
 
 ## 完成交付

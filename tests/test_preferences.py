@@ -10,7 +10,17 @@ def test_atomic_allow_list_and_restart(tmp_path):
     original = Preferences(character="fancy", x=-824, y=105, pinned=False, width=477, sync=False)
     original.save(p)
     assert Preferences.read(p) == original
-    assert set(json.loads(p.read_bytes())) == {"character", "width", "x", "y", "pinned", "sync", "style"}
+    assert set(json.loads(p.read_bytes())) == {
+        "character",
+        "width",
+        "x",
+        "y",
+        "pinned",
+        "sync",
+        "style",
+        "shortcut",
+        "hide_tip_seen",
+    }
     assert list(p.parent.iterdir()) == [p]
     original.character = "golden"
     original.save(p)

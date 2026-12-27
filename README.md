@@ -4,14 +4,14 @@
 
 <p align="center"><img src="docs/preview.gif" width="480" alt="小家鼠敲键、移动鼠标，和金丝熊碰鼻换班。金丝熊啃奶酪、打盹，再把位置交还给小家鼠。"></p>
 
-[用 Agent 安装](#用-agent-安装) · [Mac](#macos) · [Windows](#windows) · [Linux](#linux) · [下载最新版](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest) · [高清动作预览](docs/hard-working-hamster.mp4) · [六鼠换班](docs/handover.mp4)
+[用 Agent 安装](#用-agent-安装) · [Mac](#macos) · [Windows](#windows) · [Linux](#linux) · [下载最新版](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) · [高清动作预览](docs/hard-working-hamster.mp4) · [六鼠换班](docs/handover.mp4)
 
 ## 用 Agent 安装
 
 把下面这段话复制给**能在你电脑上执行命令**的 Agent，例如本机的 Codex。桌宠是独立的桌面应用，装好后可以关闭 Agent。
 
 ```text
-请从 https://github.com/jerseybeyondlimit/hard-working-hamser 安装并启动最新版 Hard-working Hamster。先读仓库根目录的 AI_INSTALL.md，识别本机系统和处理器架构，用项目自带的安装助手安装到当前用户目录。优先使用同版本的发布包并核对 SHA-256，只有缺少匹配包时才从源码构建，校验失败立即停止。安装后运行 status，告诉我版本、路径和自检结果。不要替我授予系统权限或开启真实键名。
+请从 https://github.com/jerseybeyondlimit/hard-working-hamster 安装并启动最新版 Hard-working Hamster。先读仓库根目录的 AI_INSTALL.md，识别本机系统和处理器架构，用项目自带的安装助手安装到当前用户目录。优先使用同版本的发布包并核对 SHA-256，只有缺少匹配包时才从源码构建，校验失败立即停止。安装后运行 status，告诉我版本、路径和自检结果。不要替我授予系统权限或开启真实键名。
 ```
 
 只想安装、暂时不打开窗口，可以再加一句「安装时加 `--no-start`，完成自检后停止」。详细流程见 [Agent 安装指南](AI_INSTALL.md)。
@@ -20,15 +20,15 @@
 
 以下命令从一个**没有同名子目录**的位置开始执行，先取得最新源码，再由安装助手选择对应的发布包。需要 Git 和 **Python 3.9+ 或 [uv](https://docs.astral.sh/uv/getting-started/installation/)**。安装成功默认打开小鼠，`status` 只做离屏自检。已有旧版时，请先完全退出。
 
-没有 Git、Python 或 uv 也可以从 [Releases](https://github.com/jerseybeyondlimit/hard-working-hamser/releases/latest) 下载本机对应的压缩包及同名 `.sha256`，按[手动安装步骤](AI_INSTALL.md#手动安装)核验后解压。请保留完整的应用目录。
+没有 Git、Python 或 uv 也可以从 [Releases](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) 下载本机对应的压缩包及同名 `.sha256`，按[手动安装步骤](AI_INSTALL.md#手动安装)核验后解压。请保留完整的应用目录。
 
 ### macOS
 
 支持 macOS 15 及以上。Apple 芯片选 `macos-arm64.zip`，Intel 选 `macos-x86_64.zip`。在「终端」执行以下命令。
 
 ```sh
-git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamser.git &&
-cd hard-working-hamser &&
+git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamster.git &&
+cd hard-working-hamster &&
 sh install.sh &&
 sh install.sh status
 ```
@@ -44,9 +44,9 @@ sh install.sh status
 支持 Windows 10 / 11 x64，选 `windows-x86_64.zip`。在普通 PowerShell 窗口执行以下命令。
 
 ```powershell
-git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamser.git
+git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamster.git
 if ($LASTEXITCODE -ne 0) { throw "Clone failed" }
-Set-Location -LiteralPath .\hard-working-hamser -ErrorAction Stop
+Set-Location -LiteralPath .\hard-working-hamster -ErrorAction Stop
 .\install.ps1
 if ($LASTEXITCODE -eq 0) { .\install.ps1 status }
 ```
@@ -58,8 +58,8 @@ if ($LASTEXITCODE -eq 0) { .\install.ps1 status }
 支持带图形桌面的 64 位 Linux。用 `uname -m` 确认架构，用 `getconf GNU_LIBC_VERSION` 检查 glibc。x86_64 选 `linux-x86_64.tar.gz`，需要 glibc 2.34+。aarch64 / arm64 选 `linux-arm64.tar.gz`，需要 glibc 2.39+。还需安装 [Qt 桌面运行库](docs/BUILD.md#平台条件)。
 
 ```sh
-git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamser.git &&
-cd hard-working-hamser &&
+git clone --depth 1 https://github.com/jerseybeyondlimit/hard-working-hamster.git &&
+cd hard-working-hamster &&
 sh install.sh &&
 sh install.sh status
 ```
@@ -77,7 +77,24 @@ sh install.sh status
 | 仅安装并自检 | `sh install.sh --no-start` | `.\install.ps1 --no-start` |
 | 卸载受管安装 | `sh uninstall.sh` | `.\uninstall.ps1` |
 
-从 GitHub 的 **Code → Download ZIP** 下载的是源码。解压后进入含 `install.sh` 的目录，跳过克隆步骤，安装时附加 `--repo jerseybeyondlimit/hard-working-hamser`。没有匹配包时，源码构建需要 uv 或带 venv 和 pip 的 Python 3.12–3.14。下载或校验报错时请先核实原因。使用过 `--prefix` 的安装在之后的命令中要沿用同一路径。手动解压的版本退出后可直接移走应用目录。
+从 GitHub 的 **Code → Download ZIP** 下载的是源码。解压后进入含 `install.sh` 的目录，跳过克隆步骤，安装时附加 `--repo jerseybeyondlimit/hard-working-hamster`。没有匹配包时，源码构建需要 uv 或带 venv 和 pip 的 Python 3.12–3.14。下载或校验报错时请先核实原因。使用过 `--prefix` 的安装在之后的命令中要沿用同一路径。手动解压的版本退出后可直接移走应用目录。
+
+## 暂时隐藏后怎么找回小鼠
+
+从 **v0.3.2** 起，首次选择「暂时隐藏」会先告诉你当前可用的恢复方式。点击「取消」会保留窗口。小鼠隐藏后暂停动画和键鼠联动，恢复时保留原来的位置、大小和层级。只需使用下列任一入口。
+
+| 系统 | 菜单栏或托盘 | 重新打开应用 | 默认显示 / 隐藏快捷键 |
+| --- | --- | --- | --- |
+| macOS | 点屏幕右上方的单色小鼠头像，选「显示小鼠」 | 在访达里双击正在使用的 `Hard-working Hamster.app` | **⌃⌥⌘H**（Control + Option + Command + H） |
+| Windows | 点通知区域的小鼠图标，选「显示小鼠」 | 在开始菜单或原安装目录再次打开应用 | **Ctrl + Alt + Shift + H** |
+| Linux X11 | 在提供托盘的桌面选择「显示小鼠」 | 从应用菜单或原安装目录重新打开 | **Ctrl + Alt + Shift + H** |
+| Linux Wayland | 桌面提供托盘时选择「显示小鼠」 | 从应用菜单或原安装目录重新打开 | 本版未注册全局快捷键 |
+
+**Mac 顶部找不到图标时，直接双击应用即可。** 菜单栏空间不足、系统设置或第三方菜单栏管理器都可能让图标不可见。Mac 的小鼠头像会随系统深浅色显示，换班、换画风不会改变这个图标。若选择了「仅桌面显示」，请移开遮挡桌面的窗口。
+
+右键小鼠或点 `⋯`，选择「显示 / 隐藏快捷键」，可换组合键、恢复默认或关闭。保存时遇到冲突会保留原设置。隐藏后只保留已注册的快捷键，退出应用会释放它。重新打开应用只会唤回同一个小鼠。
+
+如果当前运行的还是 **v0.3.1**，在 Mac 终端执行 `open -n "$HOME/Applications/Hard-working Hamster.app"` 可以通过旧版单实例机制唤回。手动解压的版本请换成实际路径。升级前先完全退出旧版。
 
 ## 两种画风
 
@@ -108,7 +125,7 @@ sh install.sh status
 | 选择「画风」 | 在「蜡笔绘本」和「软糖插画」之间切换，小鼠、键鼠、菜单头像及换班画面一起更新 |
 | 选择「预览动作」 | 播放 10 秒演示，期间暂停跨应用联动 |
 | 选择「置顶显示」或「仅桌面显示」 | 默认浮在普通应用前面。仅桌面模式下，普通应用可以盖住它 |
-| 选择「暂时隐藏」 | 有系统托盘时可用。暂停动画和输入监听，通过菜单栏、托盘或重新启动应用找回 |
+| 选择「暂时隐藏」 | 暂停动画和键鼠联动。通过[菜单、重新打开应用或快捷键](#暂时隐藏后怎么找回小鼠)恢复 |
 | 点击右上角 `×` 或「退出 Hard-working Hamster」 | 完全退出，停止动画与输入监听 |
 
 <p align="center"><img src="docs/resize.png" width="360" alt="四边的拖动条和四角的缩放圆点"><img src="docs/key-name.png" width="360" alt="显示 A 的同时小鼠正在敲下左爪"></p>
@@ -119,7 +136,7 @@ sh install.sh status
 
 ![小家鼠、花枝鼠、金丝熊、三线仓鼠、沙鼠和长耳跳鼠的正侧面对照](docs/profiles.png)
 
-首次打开时尽量放在主屏右下角。应用会记住角色、画风、大小、窗口层级、联动开关和系统允许设置的位置。找不到小鼠时，使用托盘里的「恢复大小与位置」。移除显示器后，组件会尝试回到当前可见区域。
+首次打开时尽量放在主屏右下角。应用会记住角色、画风、大小、窗口层级、联动开关、快捷键、是否看过隐藏提示和系统允许设置的位置。找不到小鼠时，可使用托盘里的「恢复大小与位置」。移除显示器后，组件会尝试回到当前可见区域。
 
 ## 键鼠联动与隐私
 

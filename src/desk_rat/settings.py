@@ -2,6 +2,8 @@
 
 import json
 import os
+import string
+import sys
 import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -14,6 +16,20 @@ MAX_WIDTH = 860
 RATIO = 456 / 280
 STYLES = {"crayon": "蜡笔绘本", "classic": "软糖插画"}
 DEFAULT_STYLE = "crayon"
+SHORTCUT_KEYS = string.ascii_uppercase + string.digits
+SHORTCUT_MODIFIERS = (
+    ("Ctrl+Alt+Cmd", "Ctrl+Alt+Shift", "Ctrl+Shift+Cmd", "Ctrl+Alt", "Ctrl+Shift")
+    if sys.platform == "darwin"
+    else ("Ctrl+Alt+Shift", "Ctrl+Alt", "Ctrl+Shift")
+)
+DEFAULT_SHORTCUT = SHORTCUT_MODIFIERS[0] + "+H"
+
+
+def valid_shortcut(value):
+    if not isinstance(value, str):
+        return False
+    prefix, _, key = value.rpartition("+")
+    return not value or (prefix in SHORTCUT_MODIFIERS and len(key) == 1 and key in SHORTCUT_KEYS)
 
 
 @dataclass
@@ -25,6 +41,8 @@ class Preferences:
     y: int | None = None
     sync: bool = True
     style: str = DEFAULT_STYLE
+    shortcut: str = DEFAULT_SHORTCUT
+    hide_tip_seen: bool = False
 
     @classmethod
     def read(cls, path: Path):
@@ -41,7 +59,9 @@ class Preferences:
             result.character = data["character"]
         if isinstance(data.get("style"), str) and data["style"] in STYLES:
             result.style = data["style"]
-        for attr in ("pinned", "sync"):
+        if valid_shortcut(data.get("shortcut")):
+            result.shortcut = data["shortcut"]
+        for attr in ("pinned", "sync", "hide_tip_seen"):
             if type(data.get(attr)) is bool:
                 setattr(result, attr, data[attr])
         if type(data.get("width")) is int:
