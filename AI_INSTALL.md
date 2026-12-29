@@ -59,33 +59,33 @@ SSL_CERT_FILE=/etc/ssl/cert.pem sh install.sh
 
 先确认用户要唤回窗口还是完全退出。不要删除偏好、重置系统权限、强制结束所有同名进程或安装另一份应用。
 
-- macOS 0.3.2 可在访达双击原来的 `Hard-working Hamster.app`，或点菜单栏单色小鼠头像 →「显示小鼠」。默认组合键为 `Control + Option + Command + H`。
+- macOS 从 0.3.2 起可在访达双击原来的 `Hard-working Hamster.app`，或点菜单栏单色小鼠头像 →「显示小鼠」。默认组合键为 `Control + Option + Command + H`。
 - Windows 和 Linux 可从原来的开始菜单、应用菜单或安装目录重新打开，也可用托盘的「显示小鼠」。Windows 和原生 X11 默认使用 `Ctrl + Alt + Shift + H`。Wayland 不注册全局快捷键。
 - 用户可能已在「显示 / 隐藏快捷键」里修改或关闭默认组合键。不要替用户更改。如果窗口在「仅桌面显示」层级，移开遮挡桌面的窗口后再检查。
 - 对受管安装，在本版本仓库内运行 `sh install.sh start` 或 `.\install.ps1 start`，自定义路径要带上原来的 `--prefix`。Mac 的 `start` 也可唤回旧版。手动解压的 Mac 旧版可用 `open -n "/实际路径/Hard-working Hamster.app"`。同一用户的普通实例会通过单实例锁唤回原窗口。
 
-## 升级至 0.3.2
+## 升级至 0.3.3
 
-从 0.3.1、0.3.0、0.2.0 的 Hard-working Hamster 或 0.1.0 的 Desk Rat 更新时，原来的角色、位置、层级、大小和联动偏好继续有效。若用户没有画风记录，应用默认展示「蜡笔绘本」。用右键或托盘菜单「画风 → 软糖插画」可恢复原版外观，此后会记住选择。不要改写用户偏好文件。
+用户要求先卸载再安装时，按[同机换版教程](docs/UPGRADE.md)执行。只要求升级时，安装助手支持原地替换，安装后自检失败会自动回滚。分开卸装前需先备好新版和可用的旧版回退材料。
 
-1. 提醒用户先完全退出旧程序。新旧版沿用同一偏好目录和单实例锁，隐藏旧窗口仍会占用锁。保持 `desk_rat` 源码路径、内部标识和原有偏好不变。
-2. 对用安装助手安装的旧版，先运行 `status`，沿用原先的安装父目录和参数。新版助手按固定路径检查旧收据、应用文件和快捷方式。核对通过后才会改用新名称。Windows 同步更新开始菜单快捷方式，Linux 沿用原桌面文件标识并更改显示名。
-3. 收据不匹配、存在同名文件、旧入口缺失或已有文件被改动时，保留现场并说明冲突。手动安装的旧版由用户管理。不要代替用户删除旧程序、修改系统授权或移走用户文件。
-4. 安装后再次运行 `status`。确认名称为 **Hard-working Hamster**，版本为 `0.3.2`。每次运行的真实键名选项默认关闭。
+1. 核实用户的系统、架构、安装方式与原路径。使用与目标发布包同版本的助手。先取正式包并核对 SHA-256。下载、校验或收据检查失败，保留旧版并说明原因。
+2. 通过「退出 Hard-working Hamster」或窗口的 `×` 完全退出，暂时隐藏仍占用单实例锁。受管安装先运行 `status`，自定义路径全程沿用原来的 `--prefix`。手动解压版由用户按[人工步骤](docs/UPGRADE.md#手动解压的旧版)处理。不要强制删除同名目录、入口或个人文件。
+3. 用户明确要求分开卸装且已确认受管安装时，执行上表的卸载命令，再以 `--package` 指向已校验的同版本压缩包并加 `--no-start`。普通原地升级跳过卸载。运行 `status` 复核 **Hard-working Hamster 0.3.3**、路径与自检，按用户要求启动。
+4. 沿用原来的 `desk_rat` 标识和偏好目录。角色、位置、层级、画风、快捷键和联动偏好继续有效。**不编辑偏好文件，不替用户开启或关闭真实键名。** v0.3.2 及更早版本的「仅本次开启」没有保存。首次升级默认关闭，用户本人选择「开启并记住」后，同一账户保留偏好重装会自动恢复其选择。提醒用户在共享屏幕、输入密码或验证码前关闭真实键名。
 
 Mac 只对正在运行的版本检查输入监控。用户希望排查时，按 [README](README.md#mac-输入监控已打开仍然无法联动) 核对设置和应用路径。在应用已退出时，`open -n "/当前路径/Hard-working Hamster.app" --args --setup-input` 可以直接打开引导窗口。不要自动批准权限。重置会撤销旧授权，不能当作日常安装步骤。
 
 ## 系统和文件名
 
-下表列出 [0.3.2 发布页](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/tag/v0.3.2)对应的五个文件名。选择与系统和处理器匹配的一项。若缺少对应文件，用本次源码构建，不要换用旧版压缩包。
+下表列出 [0.3.3 发布页](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/tag/v0.3.3)对应的五个文件名。选择与系统和处理器匹配的一项。若缺少对应文件，用本次源码构建，不要换用旧版压缩包。
 
 | 系统 | 识别方式 | 发布资产 |
 | --- | --- | --- |
-| macOS Apple 芯片 | `arm64` | `Hard-working-Hamster-0.3.2-macos-arm64.zip` |
-| macOS Intel | `x86_64` | `Hard-working-Hamster-0.3.2-macos-x86_64.zip` |
-| Windows x64 | `AMD64` / `x86_64` | `Hard-working-Hamster-0.3.2-windows-x86_64.zip` |
-| Linux 64 位 Intel / AMD | `x86_64` | `Hard-working-Hamster-0.3.2-linux-x86_64.tar.gz` |
-| Linux 64 位 ARM | `aarch64` / `arm64` | `Hard-working-Hamster-0.3.2-linux-arm64.tar.gz` |
+| macOS Apple 芯片 | `arm64` | `Hard-working-Hamster-0.3.3-macos-arm64.zip` |
+| macOS Intel | `x86_64` | `Hard-working-Hamster-0.3.3-macos-x86_64.zip` |
+| Windows x64 | `AMD64` / `x86_64` | `Hard-working-Hamster-0.3.3-windows-x86_64.zip` |
+| Linux 64 位 Intel / AMD | `x86_64` | `Hard-working-Hamster-0.3.3-linux-x86_64.tar.gz` |
+| Linux 64 位 ARM | `aarch64` / `arm64` | `Hard-working-Hamster-0.3.3-linux-arm64.tar.gz` |
 
 本批 Mac 动态库要求 macOS 15 或更新版本。Linux x64 和 ARM64 的 glibc 分别需要 2.34 和 2.39 或更新版本。选包前请核对[平台条件](docs/BUILD.md)，源码构建也需要与本机兼容的依赖。
 
@@ -98,9 +98,9 @@ Mac 只对正在运行的版本检查输入监控。用户希望排查时，按 
 在 [Releases](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/latest) 的 **Assets** 里下载上表对应的压缩包和同名 `.sha256` 到同一空目录。无需 Python 或 uv。确认校验文件指向相同的文件名，并用系统命令核对 SHA-256。结果不一致立即停止。只解压到全新临时目录，确认只包含预期的应用与相对路径，保留原有文件。手动安装不使用脚本收据，之后也要按手动方式更新或卸载。
 
 - **macOS** 使用 `shasum -a 256 -c 文件名.zip.sha256`。使用归档实用工具或 `ditto -x -k` 保留应用符号链接。用 `codesign --verify --deep --strict "Hard-working Hamster.app"` 检查完整性。将应用放到没有同名项目的 `~/Applications`，运行 `"$HOME/Applications/Hard-working Hamster.app/Contents/MacOS/Hard-working Hamster" --self-test` 自检，通过后用 `open "$HOME/Applications/Hard-working Hamster.app"` 启动。
-- **Windows** 在 PowerShell 里用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Hard-working-Hamster-0.3.2-windows-x86_64.zip` 计算摘要，与校验文件的完整 64 位十六进制值比较。通过后用 `Expand-Archive` 解压，保留整个 `Hard-working Hamster` 目录，放入当前用户程序目录。根据用户要求创建指向 `Hard-working Hamster.exe` 的快捷方式。在解压后的应用目录执行 `Start-Process -FilePath ".\Hard-working Hamster.exe" -ArgumentList '--self-test' -Wait -PassThru` 检查退出码，再启动应用。
+- **Windows** 在 PowerShell 里用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\Hard-working-Hamster-0.3.3-windows-x86_64.zip` 计算摘要，与校验文件的完整 64 位十六进制值比较。通过后用 `Expand-Archive` 解压，保留整个 `Hard-working Hamster` 目录，放入当前用户程序目录。根据用户要求创建指向 `Hard-working Hamster.exe` 的快捷方式。在解压后的应用目录执行 `Start-Process -FilePath ".\Hard-working Hamster.exe" -ArgumentList '--self-test' -Wait -PassThru` 检查退出码，再启动应用。
 - **Linux** 在下载目录执行 `sha256sum -c 文件名.tar.gz.sha256`，用 `tar -tzf` 先检查内容，再将目录完整解压到用户可写位置。保留可执行位，运行 `"./Hard-working Hamster/Hard-working Hamster" --self-test` 再正常启动。可以参照 [安装器](tools/install.py) 的 `shortcut` 函数创建桌面入口。
 
 ## 完成交付
 
-报告安装来源、系统和架构、版本、应用路径以及自检结果。区分「已通过离屏自检」「已看见窗口」和「已验证跨应用联动」。没有实际验证的项目不要写成通过。在 macOS 上提醒用户可以右键选择「允许键鼠联动…」。默认保留装饰特效，不代替用户开启真实键名、录制屏幕或输入密码。
+报告安装来源、系统和架构、版本、应用路径以及自检结果。区分「已通过离屏自检」「已看见窗口」和「已验证跨应用联动」。没有实际验证的项目不要写成通过。在 macOS 上提醒用户可以右键选择「允许键鼠联动…」。如用户已保存开启偏好，联动恢复后会显示键名。不要替用户更改该选择、录制屏幕或输入密码。

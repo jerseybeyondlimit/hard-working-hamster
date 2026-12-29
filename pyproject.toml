@@ -1,6 +1,6 @@
 [project]
 name = "hard-working-hamster"
-version = "0.3.2"
+version = "0.3.3"
 description = "Hard-working Hamster · a tiny illustrated desktop companion"
 readme = "README.md"
 requires-python = ">=3.12,<3.15"

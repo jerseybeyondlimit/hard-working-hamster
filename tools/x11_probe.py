@@ -81,7 +81,12 @@ def run():
         assert pet.anim.last == before
         lock_signal(False)
         assert not xs.labels
-        assert xs.set_labels(True)
+        pet.prefs.show_key_names = True
+        xs.restore_labels()
+        lock_signal(True)
+        assert not xs.labels
+        lock_signal(False)
+        assert xs.labels and not pet.anim.frame(time.monotonic()).caption
         tap_key("Left")
         assert pet.anim.frame(time.monotonic()).caption == "←"
         pump(550)
@@ -123,7 +128,9 @@ def run():
 
         pet.prefs.hide_tip_seen = True
         chord()
-        assert pet.isVisible() and xs.active and not xs.labels
+        assert pet.isVisible() and xs.active and xs.labels
+        pet.toggle_labels()
+        assert not pet.prefs.show_key_names and not xs.labels
         chord()
         assert not pet.isVisible() and not xs.active and not pet.ticker.isActive()
         chord()

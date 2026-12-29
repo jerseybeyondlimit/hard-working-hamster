@@ -9,6 +9,7 @@ import pytest
 
 from desk_rat.core import Animator
 from desk_rat.inputs import Source, create_source, key_name, session_type
+from desk_rat.settings import Preferences
 
 
 @pytest.mark.parametrize(
@@ -45,6 +46,7 @@ def test_label_allowlist_only_permits_individual_physical_names():
 def fake_window():
     animator = Animator("mouse", 0)
     return SimpleNamespace(
+        prefs=Preferences(),
         anim=animator,
         tap=lambda label="": animator.tap(1, label),
         isVisible=lambda: True,
@@ -233,6 +235,50 @@ def test_secure_input_immediately_suppresses_key_names(apple):
     assert not a.src.labels and not a.window.anim._caption and not a.window.tap.called
 
 
+@pytest.mark.parametrize("pause", ["lock", "secure", "brief_secure", "start_secure"])
+def test_mac_saved_choice_resumes_once_after_protection(apple, pause):
+    a = apple
+    a.window.prefs.show_key_names = True
+    if pause == "start_secure":
+        a.src.secure.return_value = True
+        a.src.restore_labels()
+        assert not a.src.labels
+    else:
+        a.src.restore_labels()
+        a.send(1.01)
+        assert a.window.anim._caption == "A"
+        if pause == "lock":
+            a.src._lock(None)
+        else:
+            a.src.secure.return_value = True
+            a.send(1.03)
+            if pause == "secure":
+                a.sample(1.04, 2)
+        assert not a.window.anim._caption
+    before = a.cg.CGEventTapCreate.call_count
+    a.src.secure.return_value = False
+    if pause == "lock":
+        a.src._unlock(None)
+    a.sample(1.06, 2)
+    a.sample(1.08, 2)
+    assert a.src.labels and not a.window.anim._caption
+    assert a.cg.CGEventTapCreate.call_count == before + 1
+    a.send(1.11, key=11)
+    assert a.window.anim._caption == "B"
+
+
+def test_mac_saved_choice_does_not_retry_monitor_failure_each_frame(apple):
+    a = apple
+    a.window.prefs.show_key_names = True
+    a.cg.CGEventTapCreate.return_value = None
+    a.src.restore_labels()
+    for n in range(1, 11):
+        a.sample(1 + n / 10, n)
+    assert a.src.active and not a.src.labels and a.window.prefs.show_key_names
+    a.cg.CGEventTapCreate.assert_called_once()
+    a.window.notify.assert_called_once()
+
+
 def test_windows_messages_are_observed_without_consuming_them(monkeypatch, qt):
     # Mock DLL boundaries. Pass synthetic in-process messages directly to our Qt filter.
     libraries = {name: Mock() for name in ("user32", "wtsapi32")}
@@ -288,6 +334,12 @@ def test_windows_messages_are_observed_without_consuming_them(monkeypatch, qt):
         msg.wParam = mod.UNLOCK
         send()
         assert not src.locked and not src.labels
+        window.prefs.show_key_names = True
+        msg.wParam = mod.LOCK
+        send()
+        msg.wParam = mod.UNLOCK
+        send()
+        assert src.labels and not window.anim._caption
         msg.message = mod.INPUT
         keyboard.header.kind = 0
         keyboard.body.mouse.buttons = 1

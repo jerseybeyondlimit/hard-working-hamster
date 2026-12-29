@@ -123,11 +123,8 @@ class DesktopMessages(QAbstractNativeEventFilter):
         if msg.hWnd != owner.hwnd:
             return False
         if msg.message == SESSION:
-            if msg.wParam == LOCK:
-                owner.locked = True
-                owner.protect()
-            elif msg.wParam == UNLOCK:
-                owner.locked = False
+            if msg.wParam in (LOCK, UNLOCK):
+                owner.set_locked(msg.wParam == LOCK)
         elif msg.message == INPUT and not owner.locked:
             data = Raw()
             length = W.UINT(C.sizeof(data))
@@ -157,7 +154,6 @@ class WindowsSource(Source):
     def __init__(self, window):
         super().__init__(window)
         self.filter = DesktopMessages(self)
-        self.locked = False
         self.registered = False
         self.hwnd = None
 
@@ -177,7 +173,7 @@ class WindowsSource(Source):
             self.active = True
 
     def set_labels(self, enabled):
-        return super().set_labels(enabled and self.registered and not self.locked)
+        return super().set_labels(enabled and self.registered)
 
     def stop(self):
         if self.active:

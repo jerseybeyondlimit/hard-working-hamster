@@ -1,11 +1,12 @@
 import json
 import time
+from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox
 
 from desk_rat import art, inputs
 from desk_rat.app import SingleInstance
@@ -56,7 +57,7 @@ def test_default_focus_and_layer_flags(pet):
     assert pet.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
 
 
-def test_real_labels_need_explicit_consent_and_never_persist(pet):
+def test_real_labels_need_explicit_consent_and_only_save_the_choice(pet):
     pet.tap("F4")
     assert not pet.anim.frame(time.monotonic()).caption
     decisions = []
@@ -66,7 +67,7 @@ def test_real_labels_need_explicit_consent_and_never_persist(pet):
         if not isinstance(box, QMessageBox):
             return
         decisions.append(box.defaultButton().text())
-        button = next(b for b in box.buttons() if b.text() == ("仅本次开启" if accept else "保留装饰"))
+        button = next(b for b in box.buttons() if b.text() == ("开启并记住" if accept else "保留装饰"))
         button.click()
 
     def trigger_menu():
@@ -80,6 +81,7 @@ def test_real_labels_need_explicit_consent_and_never_persist(pet):
         QTimer.singleShot(10, lambda answer=allow: choose(answer))
         trigger_menu()
         assert pet.source.labels is allow
+        assert Preferences.read(pet.path).show_key_names is allow
     assert decisions == ["保留装饰", "保留装饰"]
     last_side = pet.anim.side
     pet.tap("F4")
@@ -88,8 +90,10 @@ def test_real_labels_need_explicit_consent_and_never_persist(pet):
     pet.remember()
     prefs = json.loads(pet.path.read_bytes())
     assert "F4" not in str(prefs) and "labels" not in prefs
+    assert prefs["show_key_names"] is True
     trigger_menu()
     assert not pet.source.labels and not pet.anim.frame(time.monotonic()).caption
+    assert not Preferences.read(pet.path).show_key_names
     for action in (pet.hide, pet.play_demo, pet.toggle_sync, pet.close):
         assert pet.source.set_labels(True)
         pet.tap("Tab")
@@ -103,6 +107,116 @@ def test_real_labels_need_explicit_consent_and_never_persist(pet):
         elif action == pet.toggle_sync:
             pet.toggle_sync()
     assert pet.quit_started and not pet.ticker.isActive()
+
+
+def enable_names(pet):
+    def confirm():
+        box = QApplication.activeModalWidget()
+        next(b for b in box.buttons() if b.text() == "开启并记住").click()
+
+    QTimer.singleShot(0, confirm)
+    pet.toggle_labels()
+
+
+@pytest.mark.parametrize("escape", [True, False])
+def test_dismissing_key_name_dialog_leaves_it_off(pet, escape):
+    def cancel():
+        box = QApplication.activeModalWidget()
+        if escape:
+            QTest.keyClick(box, Qt.Key.Key_Escape)
+        else:
+            box.close()
+
+    QTimer.singleShot(0, cancel)
+    pet.toggle_labels()
+    assert not pet.source.labels and not pet.prefs.show_key_names
+    pet.remember()
+    assert not Preferences.read(pet.path).show_key_names
+
+
+def test_saved_key_names_survive_restart_and_can_be_revoked(pet, qt):
+    pet.set_art_style("classic")
+    enable_names(pet)
+    pet.tap("F12")
+    assert pet.anim._caption == "F12"
+    pet.close()
+    assert not pet.source.labels and "F12" not in pet.path.read_text()
+    for expected in (True, False):
+        restored = PetWindow(pet.path)
+        try:
+            restored.show()
+            qt.processEvents()
+            assert restored.prefs.style == "classic"
+            assert restored.source.labels is expected and not restored.anim._caption
+            restored.tap("F11")
+            assert bool(restored.anim._caption) is expected
+            if expected:
+                restored.toggle_labels()
+                assert not restored.anim._caption and not Preferences.read(pet.path).show_key_names
+        finally:
+            restored.close()
+            restored.deleteLater()
+            qt.processEvents()
+
+
+@pytest.mark.parametrize("pause", ["hide", "demo", "sync", "lock"])
+@pytest.mark.parametrize("revoke", [True, False])
+def test_saved_key_names_pause_and_can_be_disabled_while_paused(pet, pause, revoke):
+    enable_names(pet)
+    pet.tap("Tab")
+    assert pet.anim._caption
+    stop, resume = {
+        "hide": (pet.hide, pet.restore_visibility),
+        "demo": (pet.play_demo, pet.stop_demo),
+        "sync": (pet.toggle_sync, pet.toggle_sync),
+        "lock": (lambda: pet.source.set_locked(True), lambda: pet.source.set_locked(False)),
+    }[pause]
+    stop()
+    assert not pet.source.labels and not pet.anim._caption
+    assert Preferences.read(pet.path).show_key_names
+    menu = QMenu()
+    pet.fill_menu(menu)
+    action = next(a for a in menu.actions() if a.text().startswith("显示真实键名"))
+    assert action.isChecked() and action.isEnabled() and "暂停" in action.text()
+    if revoke:
+        action.trigger()
+    resume()
+    assert not pet.anim._caption
+    assert pet.source.labels is not revoke
+    assert Preferences.read(pet.path).show_key_names is not revoke
+
+
+def test_key_name_write_failure_warns_on_enable_and_revoke(pet, monkeypatch):
+    warning = Mock()
+    monkeypatch.setattr(QMessageBox, "warning", warning)
+    save = pet.prefs.save
+    monkeypatch.setattr(pet.prefs, "save", Mock(side_effect=OSError))
+    enable_names(pet)
+    assert pet.source.labels and not Preferences.read(pet.path).show_key_names
+    assert "无法保存" in warning.call_args.args[2]
+    save(pet.path)
+    pet.toggle_labels()
+    assert not pet.source.labels and Preferences.read(pet.path).show_key_names
+    assert "下次启动" in warning.call_args.args[2]
+    monkeypatch.setattr(pet.prefs, "save", save)
+    pet.remember()
+    assert not Preferences.read(pet.path).show_key_names
+
+
+@pytest.mark.parametrize("mode", ["quiet", "demo"])
+def test_preview_ignores_saved_key_names_and_does_not_change_preferences(pet, mode):
+    enable_names(pet)
+    pet.close()
+    original = pet.path.read_bytes()
+    other = PetWindow(pet.path, **{mode: True})
+    try:
+        other.show()
+        other.toggle_labels()
+        assert not other.source.active and not other.source.labels and not other.prefs.show_key_names
+    finally:
+        other.close()
+        other.deleteLater()
+    assert original == pet.path.read_bytes()
 
 
 def test_menu_switch_quit_restore_and_save(pet, qt):

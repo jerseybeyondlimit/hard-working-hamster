@@ -176,7 +176,7 @@ class MacSource(Source):
         self.access = "unchecked"
         self.requested = False
         self.counters = (0, 0, 0)
-        self.locked = False
+        self._secure_input = False
         self.check_at = 0.0
         try:
             tool = ctypes.CDLL(
@@ -255,12 +255,11 @@ class MacSource(Source):
         self.check_at = 0.0
 
     def _lock(self, note):
-        self.locked = True
-        self.protect()
+        self.set_locked(True)
 
     def _unlock(self, note):
         self.counters = self._counts()
-        self.locked = False
+        self.set_locked(False)
 
     def _on_event(self, proxy, kind, event, info):
         """Listen-only Quartz callback. Never suppress or modify an event."""
@@ -274,7 +273,8 @@ class MacSource(Source):
         if kind != CG.kCGEventKeyDown or self.locked or not self.window.isVisible():
             return event
         try:
-            if not self.secure or self.secure() or not CG.CGPreflightListenEventAccess():
+            self._secure_input = bool(self.secure and self.secure())
+            if not self.secure or self._secure_input or not CG.CGPreflightListenEventAccess():
                 self._monitor_fault = True
                 self.window.anim.clear_caption()
                 self.window.update()
@@ -322,7 +322,11 @@ class MacSource(Source):
         if not enabled:
             return False
         self.label_reason = "当前无法安全显示键名，已保留装饰特效。"
-        if not self.active or self.locked or not self.secure or self.secure():
+        if not self.active or self.locked or not self.secure:
+            return False
+        self._secure_input = bool(self.secure())
+        if self._secure_input:
+            self.label_reason = "macOS 安全输入期间暂停显示键名。"
             return False
         self.label_reason = "当前版本尚未获得输入监控权限。请从键鼠联动菜单重新检查。"
         if not self._check_access():
@@ -350,8 +354,17 @@ class MacSource(Source):
         counts = self._counts()
         prev, self.counters = self.counters, counts
         if self.secure and self.secure():
+            self._secure_input = True
             if self.labels:
                 self.protect()
+            return
+        if self._secure_input:
+            # Secure input may have begun and ended between samples. Discard
+            # that interval and detach the old callback before resuming.
+            self._secure_input = False
+            if self.labels:
+                self.protect()
+            self.restore_labels()
             return
         delta = (counts[0] - prev[0]) & 0xFFFFFFFF
         if delta > 64:
@@ -359,7 +372,7 @@ class MacSource(Source):
         lost = self._feedback.sample(now, delta, self.labels)
         if self.labels and (lost or self._monitor_fault):
             self.protect()
-            self.window.notify("没有收到可用的键名，已恢复装饰特效。可稍后重新开启真实键名。", 4200)
+            self.window.notify("没有收到可用的键名，已恢复装饰特效。可暂停再恢复键鼠联动以重试。", 4200)
         # A click (e.g. accepting the opt-in) in the same poll interval must
         # not immediately clear the newly drawn caption and keystroke.
         if counts[1:] != prev[1:] and not delta:
@@ -371,4 +384,4 @@ class MacSource(Source):
             if token is not None:
                 NSDistributedNotificationCenter.defaultCenter().removeObserver_(token)
         self.lock_token = self.unlock_token = None
-        self.locked = False
+        self.locked = self._secure_input = False

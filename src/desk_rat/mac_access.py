@@ -114,7 +114,7 @@ class InputGuide(QDialog):
         if source.active:
             self.accept()
             return
-        state = (source.access, source.requested, self.pet.prefs.sync)
+        state = (source.access, source.requested, self.pet.prefs.sync, self.pet.prefs.show_key_names)
         if self._state == state:
             return
         self._state = state
@@ -131,7 +131,7 @@ class InputGuide(QDialog):
             self.title.setText("让小鼠跟着键盘和鼠标动起来")
             self.detail.setText(
                 "请在 macOS 提示中允许「输入监控」。小鼠只在本机响应动作，不保存按键。"
-                "显示真实键名需要另行确认。"
+                "首次显示真实键名需要你在小鼠菜单中确认。"
             )
             self.primary.setText("允许键鼠联动…")
         elif failed:
@@ -158,6 +158,8 @@ class InputGuide(QDialog):
                     if self.bundle
                     else "请在「系统设置 → 隐私与安全 → 输入监控」中检查启动程序的授权。"
                 )
+        if self.pet.prefs.show_key_names:
+            self.detail.setText(self.detail.text() + "\n联动恢复后将显示真实键名，可从小鼠菜单关闭。")
         self.adjustSize()
 
     def recheck(self):

@@ -189,7 +189,7 @@ class PetWindow(QWidget):
         self.unsetCursor()
         super().hideEvent(event)
 
-    def remember(self):
+    def remember(self, *, key_names_changed=False):
         if self.preview:
             return
         if self.kind != "wayland":
@@ -199,7 +199,15 @@ class PetWindow(QWidget):
         try:
             self.prefs.save(self.path)
         except OSError:
-            if self.isVisible() and not self.quit_started:
+            if key_names_changed:
+                QMessageBox.warning(
+                    self,
+                    APP_NAME,
+                    "已开启真实键名，但暂时无法保存。请检查偏好目录的写入权限。"
+                    if self.prefs.show_key_names
+                    else "已关闭真实键名，但无法保存设置。下次启动时可能仍会显示，请检查偏好目录的写入权限。",
+                )
+            elif self.isVisible() and not self.quit_started:
                 self.notify("无法写入偏好设置，本次调整仅在当前会话生效")
 
     def moveEvent(self, event):
@@ -227,13 +235,14 @@ class PetWindow(QWidget):
         waiting = self.access_guide and self.access_guide.isVisible()
         try:
             self.source.start()
+            self.source.restore_labels()
         except (AttributeError, RuntimeError, OSError, TypeError, ValueError):
             self.source.stop()
         self.next_access_check = time.monotonic() + (1 if waiting else 3)
         if waiting:
             self.access_guide.refresh()
-            if self.source.active:
-                self.notify("键鼠联动已开启")
+            if self.source.active and (self.source.labels or not self.prefs.show_key_names):
+                self.notify("键鼠联动已开启，将显示真实键名" if self.source.labels else "键鼠联动已开启")
 
     def shutdown(self):
         if self.quit_started:
@@ -639,26 +648,34 @@ class PetWindow(QWidget):
         self.remember()
 
     def toggle_labels(self):
-        if self.source.labels:
+        if self.preview or self.quit_started:
+            return
+        if self.prefs.show_key_names:
+            self.prefs.show_key_names = False
             self.source.protect()
-            self.update()
+            self.remember(key_names_changed=True)
+            if self.access_guide:
+                self.access_guide.refresh()
+            return
+        if not self.source.active:
             return
         box = QMessageBox(self)
         box.setWindowTitle(APP_NAME)
-        box.setText("仅本次运行显示真实键名？")
+        box.setText("开启并记住「显示真实键名」？")
         box.setInformativeText(
-            "按键名称会短暂出现在小鼠旁边。旁观者和共享屏幕的观众可能看到输入。"
-            "输入密码或验证码前，请切回装饰特效。应用不会保存或发送按键。"
+            "此账户会记住选择，重启、升级或保留偏好重装后仍会显示。可随时在菜单中关闭。\n\n"
+            "旁观者可能看到按键名称。共享屏幕、输入密码或验证码前请先关闭。"
+            "应用只保存开关，不保存或发送按键。"
         )
-        accept = box.addButton("仅本次开启", QMessageBox.ButtonRole.AcceptRole)
+        accept = box.addButton("开启并记住", QMessageBox.ButtonRole.AcceptRole)
         cancel = box.addButton("保留装饰", QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(cancel)
         box.setEscapeButton(cancel)
         box.exec()
-        if box.clickedButton() == accept and not self.source.set_labels(True):
-            self.notify(
-                getattr(self.source, "label_reason", "当前无法安全显示键名，已保留装饰特效。"), 4200
-            )
+        if box.clickedButton() == accept and not self.quit_started:
+            self.prefs.show_key_names = True
+            self.remember(key_names_changed=True)
+            self.source.restore_labels()
 
     def tray_action(self, reason):
         if reason == QSystemTrayIcon.ActivationReason.Trigger and self.kind != "mac":
@@ -715,6 +732,13 @@ class PetWindow(QWidget):
                     )
                 )
 
+        def key_names_item():
+            saved = self.prefs.show_key_names
+            title = "显示真实键名" if saved else "显示真实键名…"
+            if saved and not self.source.labels:
+                title += "（已暂停）"
+            item(title, self.toggle_labels, check=saved).setEnabled(saved or self.source.active)
+
         if self.isVisible():
             group = menu.addMenu(self.icons[self.anim.selected], "换班 · " + NAMES[self.anim.selected])
             for which in CHARACTERS:
@@ -731,11 +755,12 @@ class PetWindow(QWidget):
             else:
                 item("停止预览", self.stop_demo)
             menu.addSeparator()
-            if (
+            supports_sync = (
                 not self.preview
                 and type(self.source) is not inputs.Source
                 and self.kind in ("mac", "x11", "windows")
-            ):
+            )
+            if supports_sync:
                 if self.demo_start is None:
                     label = "键鼠联动"
                     if self.source.needs_permission:
@@ -744,13 +769,10 @@ class PetWindow(QWidget):
                     # Enable action must not turn off the newly granted source.
                     enable = not self.source.active
                     item(label, lambda: self.toggle_sync(enable=enable), check=self.source.active)
-                    item(
-                        "显示真实键名" + ("" if self.source.labels else "…"),
-                        self.toggle_labels,
-                        check=self.source.labels,
-                    ).setEnabled(self.source.active)
             else:
                 menu.addAction("预览模式" if self.preview else self.source.reason).setEnabled(False)
+            if self.prefs.show_key_names or (supports_sync and self.demo_start is None):
+                key_names_item()
             menu.addSeparator()
             managed = self.kind == "wayland"
             prefix = "请求" if managed else ""
@@ -772,6 +794,8 @@ class PetWindow(QWidget):
                 item("暂时隐藏", self.request_hide)
         else:
             item("显示小鼠", self.restore_visibility)
+            if self.prefs.show_key_names:
+                key_names_item()
             style_menu()
             item("恢复大小与位置", self.reset_location)
         menu.addSeparator()

@@ -96,6 +96,29 @@ def test_setup_dialog_requires_explicit_click_and_respects_pause(running):
     assert not guide.isVisible() and not pet.source.active and not Preferences.read(pet.path).sync
 
 
+def test_saved_names_wait_for_mac_permission_and_resume_without_prompt(running, monkeypatch):
+    pet, cg, _, _ = running
+    src = pet.source
+    pet.prefs.show_key_names = True
+    pet.remember()
+    monkeypatch.setattr(src, "secure", Mock(return_value=False))
+    monkeypatch.setattr(src, "_start_monitor", Mock(return_value=True))
+    pet.show_input_setup()
+    assert "联动恢复后将显示真实键名" in pet.access_guide.detail.text()
+    for allowed in (True, False, True):
+        cg.CGPreflightListenEventAccess.return_value = allowed
+        src.check_at = pet.next_access_check = 0
+        pet.tick()
+        assert src.active is allowed and src.labels is allowed
+        assert not pet.anim._caption
+        if allowed:
+            pet.tap("F3")
+            assert pet.anim._caption
+        assert Preferences.read(pet.path).show_key_names
+    assert src._start_monitor.call_count == 2
+    cg.CGRequestListenEventAccess.assert_not_called()
+
+
 def test_grant_while_menu_open_cannot_switch_sync_off(running):
     pet, cg, _, _ = running
     pet.open_menu(QPoint(14, 22))

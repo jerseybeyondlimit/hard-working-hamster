@@ -33,6 +33,7 @@ class Source:
     reason = "仅组件内互动"
     active = False
     labels = False
+    locked = False
     needs_permission = False
     can_request = False
 
@@ -43,10 +44,28 @@ class Source:
         pass
 
     def set_labels(self, enabled):
-        self.labels = bool(enabled and self.active)
+        self.labels = bool(enabled and self.active and not self.locked)
         if not self.labels:
             self.window.anim.clear_caption()
         return self.labels
+
+    def restore_labels(self):
+        """Apply saved consent on a transition to usable input, never on every frame."""
+        if not self.active or self.locked or self.labels or not self.window.isVisible():
+            return
+        if self.window.prefs.show_key_names and not self.set_labels(True):
+            self.window.notify(
+                getattr(self, "label_reason", "当前无法安全显示键名，已保留装饰特效。"), 4200
+            )
+
+    def set_locked(self, locked):
+        if self.locked == locked:
+            return
+        self.locked = locked
+        if locked:
+            self.protect()
+        else:
+            self.restore_labels()
 
     def sample(self, now):
         pass

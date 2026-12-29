@@ -43,6 +43,7 @@ class Preferences:
     style: str = DEFAULT_STYLE
     shortcut: str = DEFAULT_SHORTCUT
     hide_tip_seen: bool = False
+    show_key_names: bool = False
 
     @classmethod
     def read(cls, path: Path):
@@ -61,7 +62,7 @@ class Preferences:
             result.style = data["style"]
         if valid_shortcut(data.get("shortcut")):
             result.shortcut = data["shortcut"]
-        for attr in ("pinned", "sync", "hide_tip_seen"):
+        for attr in ("pinned", "sync", "hide_tip_seen", "show_key_names"):
             if type(data.get(attr)) is bool:
                 setattr(result, attr, data[attr])
         if type(data.get("width")) is int:

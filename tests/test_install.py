@@ -383,6 +383,30 @@ def candidate(current, work):
 
 
 @pytest.mark.parametrize("system", ["macos", "windows", "linux"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_uninstall_reinstall_keeps_saved_key_name_choice(system, enabled, tmp_path, monkeypatch):
+    from desk_rat.settings import Preferences
+
+    current = install.Installation(system, "x86_64", tmp_path)
+    monkeypatch.setattr(install, "target", lambda: (system, "x86_64"))
+    monkeypatch.setattr(install, "verify", lambda bundle, system: None)
+    monkeypatch.setattr(install, "windows_shortcut", lambda link, exe: link.write_bytes(str(exe).encode()))
+    path = tmp_path / "Desk Rat" / "preferences.json"
+    prefs = Preferences(character="golden", style="classic", show_key_names=enabled)
+    with current.transaction() as (work, launcher):
+        current.apply(work, launcher, candidate(current, work), "package")
+    prefs.save(path)
+    original = path.read_bytes()
+    assert install.main(["uninstall", "--prefix", str(tmp_path)]) == 0
+    assert not current.app.exists() and not current.marker.exists()
+    assert path.read_bytes() == original
+    with current.transaction() as (work, launcher):
+        current.apply(work, launcher, candidate(current, work), "package")
+    assert current.inspect()["version"] == release.VERSION
+    assert path.read_bytes() == original and Preferences.read(path) == prefs
+
+
+@pytest.mark.parametrize("system", ["macos", "windows", "linux"])
 def test_rename_upgrades_only_receipted_app_and_link(system, tmp_path, monkeypatch, capsys):
     current = install.Installation(system, "x86_64", tmp_path)
     old, old_entry, before = managed_legacy(current)

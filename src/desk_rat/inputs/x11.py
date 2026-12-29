@@ -33,9 +33,7 @@ class ScreenWatcher(QObject):
 
     @Slot(bool)
     def changed(self, locked):
-        self.source.locked = locked
-        if locked:
-            self.source.protect()
+        self.source.set_locked(locked)
 
     @Slot()
     def lock(self):
@@ -52,7 +50,6 @@ class XSource(Source):
     def __init__(self, window):
         super().__init__(window)
         self.connection = self.notifier = None
-        self.locked = False
         self.watcher = ScreenWatcher(self)
 
     def start(self):
@@ -79,7 +76,7 @@ class XSource(Source):
             self.stop()
 
     def set_labels(self, enabled):
-        return super().set_labels(enabled and not self.locked and self.watcher.available)
+        return super().set_labels(enabled and self.watcher.available)
 
     def drain(self, *args):
         if not self.active:

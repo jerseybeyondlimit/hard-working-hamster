@@ -1,8 +1,42 @@
-# Hard-working Hamster 0.3.2 验证记录
+# Hard-working Hamster 0.3.3 验证记录
+
+2026-12-29，使用临时用户偏好、测试窗口、模拟权限和合成事件验证真实键名的开启、暂停、恢复与撤销。测试没有读取个人偏好或采集真实键鼠输入。安装包的验证范围见 [v0.3.3 发布说明](https://github.com/jerseybeyondlimit/hard-working-hamster/releases/tag/v0.3.3)。
+
+## 真实键名
+
+- 首次启动和旧版迁移默认关闭，忽略未知字段、非法类型和损坏数据。确认框默认保留装饰，取消、关闭和 Esc 均不会开启。
+- 确认「开启并记住」后关闭窗口，重新创建窗口会恢复选择。偏好新增一项布尔值，不含按键内容。手动关闭立即清空键名，下次打开仍关闭。保存失败时提示用户。
+- 隐藏、暂停联动、预览、锁屏、macOS 安全输入和权限撤销期间不显示键名。可用后只显示后续按键。临时暂停时也能撤销已保存的选择。监听失败不会每帧反复重试。
+- 在三个平台的模拟安装目录中分别验证开启和关闭状态。卸载和重装后偏好文件逐字节一致。自检和演示不加载保存的真实键名选择。
+- 需要在本机自行核对时，先结束共享屏幕，再按[换版教程](UPGRADE.md#验收与回退)操作。离屏自检不能证明系统已授权，也不能证明真实跨应用联动可用。
+
+## 隐藏和恢复
+
+| 环境 | 本次源码验证 | 限制 |
+| --- | --- | --- |
+| macOS Apple 芯片 | 224 项通过，1 项跳过。离屏自检、Cocoa 确认框、菜单唤回、临时快捷键、隐藏、重启、撤销和未投递的 Quartz 事件通过 | 跳过 Windows 专属测试。测试进程无法注册默认组合键，通过临时组合键验证回调与释放，未更改个人设置 |
+| macOS Intel | Rosetta 下 224 项通过，1 项跳过。与 Apple 芯片版相同的窗口、菜单及临时快捷键检查通过 | 未在 Intel 实机上验证 |
+| Linux ARM64 | Debian 13 断网容器中 202 项通过，23 项跳过。Xvfb 与 Openbox 下通过合成输入、锁屏恢复、快捷键和暂停后关闭测试。无头 Weston 下组件内交互通过 | 跳过其他系统专属测试。无头 Wayland 有光标和菜单抓取限制 |
+| Windows x64 | 通过模拟系统消息测试锁屏、解锁、键名开关与暂停时清除 | 这些测试没有接入原生 Windows 桌面 |
+
+## 复测
+
+按[构建说明](BUILD.md)准备环境。只在无个人图形会话的 Linux 临时容器里执行 `sh tools/linux_smoke.sh`。macOS 可在默认快捷键空闲时运行 `uv run --locked --group build python tools/mac_recovery_probe.py`。原生恢复测试会短暂显示窗口和菜单。
+
+```sh
+uv run --locked --group build ruff check .
+uv run --locked --group build ruff format --check .
+uv run --locked --group build python -m pytest -q
+uv run --locked --group build python -m desk_rat --self-test
+uv run --locked --group build python tools/verify_release.py --all --dir dist/0.3.3
+```
+
+<details>
+<summary>历史测试记录（0.3.2）</summary>
 
 2026-12-27，在 macOS 26.5.2 Apple 芯片设备上验证「暂时隐藏」的三个恢复入口。测试版使用独立应用标识、临时目录和停用输入联动的测试窗口。三个入口均先确认窗口已隐藏、动画已暂停，再检查原窗口和动画恢复。
 
-## 隐藏和恢复
+### 隐藏和恢复
 
 | 入口 | 本地验证结果 |
 | --- | --- |
@@ -13,7 +47,7 @@
 
 图标可能受菜单栏可用空间和系统显示策略影响。自动化只检查应用本身的原生按钮和菜单，并不保证所有桌面都能看到图标。未读取个人按键内容，未请求输入监控权限，也没有向其他应用发送测试用的 Carbon 事件。常规 `--self-test` 与 `--demo` 不注册快捷键。
 
-## 构建与安装
+### 构建与安装
 
 五个压缩包均核对 SHA-256、应用入口、处理器架构和平台插件，并检查是否夹带偏好、日志、测试启动器或系统附加文件。两个 Mac 包和 Linux ARM64 包各有 19 个冻结应用模块及标准启动入口，与本次源码编译结果一致。Windows 和 Linux x64 便携包内的 20 个 Python 应用文件逐个与源码匹配。
 
@@ -25,7 +59,7 @@
 | Linux · x64 | 在 x64 模拟容器内验证发布包的安装、状态、桌面入口、版本、离屏、X11 和 Wayland 自检及卸载 | 未在物理 x64 Linux 桌面验证 |
 | Windows · x64 | 在 Wine 10 虚拟桌面验证 EXE 离屏和窗口自检、版本、快捷键注册与释放。向测试进程投递 `WM_HOTKEY` 消息，验证恢复、隐藏和再次恢复 | 兼容环境另配[微软 ICU 运行库](https://www.nuget.org/packages/Microsoft.ICU.ICU4C.Runtime.win-x64/72.1.0.3)和测试适配层，均未随包发布。未在原生 Windows 或 PowerShell 上实测。未做发布者签名 |
 
-## 复测命令
+### 复测命令
 
 在仓库根目录按[构建说明](BUILD.md)准备开发环境。Mac 的恢复探针需要当前用户有可用的菜单栏，且默认快捷键未被其他实例占用。它会短暂显示测试小鼠和原生菜单，退出后释放快捷键。
 
@@ -39,6 +73,8 @@ uv run --locked --group build python tools/verify_release.py --all --dir dist/0.
 ```
 
 非 Mac 环境跳过两个 `mac_*` 探针。Linux 的 `sh tools/linux_smoke.sh` 只能在没有个人桌面会话的隔离环境执行。手动验证时，在测试用户下打开同一份 Mac 应用，每项操作前都从小鼠菜单选择「暂时隐藏」。分别用菜单栏「显示小鼠」、访达双击、在其他应用里按默认快捷键恢复。确认仍是原来的一个窗口，退出后不再响应快捷键。
+
+</details>
 
 <details>
 <summary>历史测试记录（0.3.1）</summary>

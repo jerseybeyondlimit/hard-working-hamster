@@ -43,7 +43,7 @@ uv run --locked --group build python tools/verify_release.py
 
 本地临时签名使用代码哈希标识构建，重打包后可能需要用户重新确认输入监控。[Apple 关于代码签名要求的说明](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements)解释了更新时的身份匹配。有本机 Apple 签名身份并希望沿用时，可以显式运行 `uv run --locked --group build python tools/build.py --mac-identity "签名身份名称"`。同一身份会传给 PyInstaller 和最终签名步骤。签名失败将中止构建。默认不选用个人证书。
 
-单独验证 0.3.2 的一个或多个包时，使用 `uv run --locked --group build python tools/verify_release.py --dir dist/0.3.2` 验证。下文的 `--all` 用于五个平台包齐备的完整发布。
+单独验证 0.3.3 的一个或多个包时，使用 `uv run --locked --group build python tools/verify_release.py --dir dist/0.3.3` 验证。下文的 `--all` 用于五个平台包齐备的完整发布。
 
 在独立 Linux 构建环境中也可以使用随仓库提供的镜像配方。下面只给容器提供只读源码与两个可写输出目录。容器架构由当前 Docker 环境决定。
 
@@ -90,7 +90,7 @@ uv export --frozen --no-dev --no-emit-project --no-header --no-annotate --group 
 
 ## 准备 GitHub Releases
 
-1. 使 [pyproject.toml](../pyproject.toml) 与 [应用版本](../src/desk_rat/__init__.py) 一致，在同一版本源码上分平台构建。使用规范的三段式版本号，如 `0.3.2`。
+1. 使 [pyproject.toml](../pyproject.toml) 与 [应用版本](../src/desk_rat/__init__.py) 一致，在同一版本源码上分平台构建。使用规范的三段式版本号，如 `0.3.3`。
 2. 将各平台生成的五个压缩包与每个对应的 `.sha256` 收集到空的 `dist/`。文件全名见 [AI 安装指南](../AI_INSTALL.md)。先核对各平台原始校验值和打包来源，再生成汇总。以下命令以 macOS 为例，Linux 可用 `sha256sum -c`。
 
 ```sh
@@ -102,5 +102,5 @@ uv run --locked --group build python tools/verify_release.py --all
 
 3. `--all` 会检查五个文件的摘要、目录和程序架构，以及两个 macOS 包的显示名称、可执行文件名、标识与版本。它还检查便携包源码与仓库是否相同，并在本机架构上运行应用自检。仍需参考 [验证记录](TESTING.md) 在其他目标系统复测。
 4. 本项目的 Mac 构建使用本地临时签名，Windows 可执行文件未做发布者签名。对外分发前，维护者可按自己的发布要求准备 [Apple Developer ID 与公证](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) 和 Windows 代码签名。签名或更改文件后，应重新归档、自检并生成校验值。不要将证书或凭据加入仓库。确认第三方声明及自有代码和插画的授权范围，见 [组件说明](../packaging/licenses/README.txt)。
-5. 在维护者决定发布时，将源码上传 GitHub，创建匹配的正式版本，例如 `v0.3.2`，将五个压缩包、它们的 `.sha256` 和 `SHA256SUMS` 放入同一份最新正式 [Release](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。`dist/` 由 Git 忽略。仅上传源码也能使用源码安装。
+5. 在维护者决定发布时，将源码上传 GitHub，创建匹配的正式版本，例如 `v0.3.3`，将五个压缩包、它们的 `.sha256` 和 `SHA256SUMS` 放入同一份最新正式 [Release](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)。`dist/` 由 Git 忽略。仅上传源码也能使用源码安装。
 6. 在新检出目录使用 `--release-only --no-start` 复验真实下载路径。安装助手按检出版本请求最新正式 Release 的同名资产。没有发布包时用 `--source --no-start` 复核源码安装，检查 `status` 后卸载临时版本。

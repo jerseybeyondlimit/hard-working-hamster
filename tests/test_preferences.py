@@ -20,11 +20,23 @@ def test_atomic_allow_list_and_restart(tmp_path):
         "style",
         "shortcut",
         "hide_tip_seen",
+        "show_key_names",
     }
     assert list(p.parent.iterdir()) == [p]
     original.character = "golden"
     original.save(p)
     assert Preferences.read(p).character == "golden"
+
+
+@pytest.mark.parametrize("value", [True, False, "true", "false", 1, 0, "1", None, [], {}])
+def test_only_explicit_boolean_enables_saved_key_names(tmp_path, value):
+    path = tmp_path / "prefs.json"
+    path.write_text(json.dumps(dict(show_key_names=value, character="golden", labels=True)))
+    prefs = Preferences.read(path)
+    assert prefs.show_key_names is (value is True) and prefs.character == "golden"
+    prefs.save(path)
+    assert Preferences.read(path) == prefs
+    assert "labels" not in json.loads(path.read_text())
 
 
 @pytest.mark.parametrize("data", [b"{", b"[]", b"\xff", b"z" * 20000, b"null", b"[" * 5000])
